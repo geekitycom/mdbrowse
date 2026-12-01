@@ -67,6 +67,18 @@ GitHub-flavored Markdown. Links open inside mdbrowse, and Back, Forward and
   Macros in link addresses are filled too. Two follow BonBon: `pubDate` is
   shown as a date and time in the reader's locale, such as "October 23, 2026
   at 11:19 AM", and `title` is a link to `link` when the front matter has one.
+- A document whose front matter names neither a previous nor a next page gets
+  them from its site's table of contents, as in BonBon. That is an OPML
+  outline at `/.well-known/toc.opml`. Its lines are read top to bottom, each
+  line's children after it, and the links go to the lines before and after
+  the document. The tour is a loop, so the first line's Previous is the last
+  line. A line with `type="include"` brings in another outline, so a folder
+  can have its own; a document in that folder steps through the folder's
+  outline only. When a server answers a folder's address with a file and
+  says so in a `Content-Location` header, the document is found under either
+  address. Unlike BonBon, mdbrowse does not check that a neighbor exists or
+  is Markdown before linking to it. mdbrowse keeps a site's outline for five
+  minutes.
 - Raw HTML in a document is sanitized to an allowlist modeled on GitHub's.
 - The start page, at `/`, is [`homepage.md`](homepage.md).
 

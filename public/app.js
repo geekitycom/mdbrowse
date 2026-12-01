@@ -369,13 +369,34 @@ async function load(url, { push = true, handoff = false } = {}) {
   show(result, { push });
 }
 
+// Counts the documents shown, so an answer that arrives after the reader has
+// moved on is dropped.
+let shown = 0;
+
+// A document that names neither a previous nor a next page gets them from
+// its site's table of contents, BonBon's /.well-known/toc.opml.
+async function addTocLinks(meta, result) {
+  const links = docLinks(meta);
+  if (links.previous || links.next) return;
+  const view = shown;
+  const params = new URLSearchParams({ url: result.url });
+  if (result.contentLocation) params.set('file', result.contentLocation);
+  const toc = await fetch(`/api/toc?${params}`).then((r) => r.json()).catch(() => ({}));
+  if (view !== shown || !(toc.previous || toc.next)) return;
+  renderDocNav({ ...links, previous: toc.previous, next: toc.next }, result.url);
+}
+
 function show(result, { push }) {
+  shown++;
   setLocation(result.url, push);
 
   if (result.ok) {
     let meta = {};
     if (result.feed) renderFeed(result.feed, result.url);
-    else meta = render(result.markdown, result.url);
+    else {
+      meta = render(result.markdown, result.url);
+      addTocLinks(meta, result);
+    }
     const updated = updatedDate(meta);
     status.textContent = [
       result.status >= 400 && `HTTP ${result.status}`,
@@ -431,6 +452,7 @@ document.getElementById('forward').addEventListener('click', () => history.forwa
 document.getElementById('reload').addEventListener('click', () => (currentUrl ? load(currentUrl, { push: false }) : showHome()));
 
 async function showHome() {
+  shown++;
   currentUrl = null;
   address.value = '';
   status.textContent = '';

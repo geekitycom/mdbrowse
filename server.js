@@ -7,6 +7,7 @@ import { githubRawUrl } from './github.js';
 import { homepageSource } from './homepage.js';
 import { isMarkdownType } from './markdown-type.js';
 import { FetchError, isPublicAddress, readBody, safeGet } from './safe-fetch.js';
+import { tocSource } from './toc.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT = import.meta.dirname;
@@ -104,8 +105,44 @@ async function fetchOne(target, { linkedAsMarkdown = false } = {}) {
     return { ...fail(error), alternate: ok && markdownAlternate(markdown, finalUrl) };
   }
   if (!ok && !markdown.trim()) return fail();
-  return { ok: true, url: finalUrl.href, status, contentType: contentType || 'unknown', markdown };
+  return { ok: true, url: finalUrl.href, status, contentType: contentType || 'unknown', markdown, ...contentLocation(res, finalUrl) };
 }
+
+// The file a server says it answered with, as when it answers a folder's
+// address with its readme.
+function contentLocation(res, finalUrl) {
+  try {
+    const value = res.headers['content-location'];
+    return value ? { contentLocation: new URL(value, finalUrl).href } : {};
+  } catch {
+    return {};
+  }
+}
+
+// The text of a site's table of contents, or of an outline it includes, or
+// null when it can't be had.
+async function fetchOutline(target) {
+  try {
+    const { response } = await safeGet(new URL(target), {
+      headers: {
+        Accept: 'text/x-opml, text/xml;q=0.9, application/xml;q=0.8',
+        'Accept-Encoding': 'identity',
+        'User-Agent': 'mdbrowse',
+      },
+      timeoutMs: 15000,
+      isAllowed,
+    });
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      response.destroy();
+      return null;
+    }
+    return await readBody(response, MAX_BYTES);
+  } catch {
+    return null;
+  }
+}
+
+const tocLinks = tocSource({ fetchText: fetchOutline });
 
 // An HTML page can point to its Markdown version with
 // <link rel="alternate" type="text/markdown">, which is shown in its place.
@@ -196,6 +233,11 @@ http
     if (pathname === '/api/fetch') {
       const result = await fetchMarkdown(searchParams.get('url') ?? '');
       return send(res, 200, 'application/json', JSON.stringify(result));
+    }
+
+    if (pathname === '/api/toc') {
+      const links = await tocLinks(searchParams.get('url') ?? '', searchParams.get('file'));
+      return send(res, 200, 'application/json', JSON.stringify(links));
     }
 
     if (pathname === '/') return serveBrowser(req, res, searchParams.get('url'));

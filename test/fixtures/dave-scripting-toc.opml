@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<opml version="2.0">
+	<head>
+		<title>Table of contents</title>
+		<dateModified>Tue, 01 Dec 2026 12:14:50 GMT</dateModified>
+		<generator>opmlToMarkdown v0.5.27</generator>
+		</head>
+	<body>
+		<outline text="2026" type="calendarYear" name="2026" >
+			<outline text="December 2026" type="calendarMonth" name="12" url="https://dave.writersweb.org/scripting/2026/12/index.md" >
+				<outline text="December 1" type="calendarDay" name="01" url="https://dave.writersweb.org/scripting/2026/12/01/a121450.md" />
+				</outline>
+			<outline text="November 2026" type="calendarMonth" name="11" url="https://dave.writersweb.org/scripting/2026/11/index.md" >
+				<outline text="November 30" type="calendarDay" name="30" url="https://dave.writersweb.org/scripting/2026/11/30/a200217.md" />
+				<outline text="November 29" type="calendarDay" name="29" url="https://dave.writersweb.org/scripting/2026/11/29/a173008.md" />
+				</outline>
+			</outline>
+		<outline text="2017" type="calendarYear" name="2017" >
+			<outline text="May 2017" type="calendarMonth" name="05" url="https://dave.writersweb.org/scripting/2017/05/index.md" >
+				<outline text="May 3" type="calendarDay" name="03" url="https://dave.writersweb.org/scripting/2017/05/03/151242.md" />
+				</outline>
+			</outline>
+		</body>
+	</opml>
