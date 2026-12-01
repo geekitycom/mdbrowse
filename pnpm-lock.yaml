@@ -175,6 +175,9 @@ importers:
       github-markdown-css:
         specifier: ^5.9.0
         version: 5.9.0
+      js-yaml:
+        specifier: ^4.3.2
+        version: 4.3.2
       marked:
         specifier: ^18.1.0
         version: 18.1.0

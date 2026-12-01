@@ -31,10 +31,18 @@ GitHub-flavored Markdown. Links open inside mdbrowse, and Back, Forward and
   [`/llms.txt`](https://llmstxt.org) and goes there if it is Markdown.
 - An error response with a Markdown body is shown, with its status code in the
   status line.
-- Front matter is optional. A `title` is shown as the heading when the
-  document has no `# H1`, and `previous`, `home` and `next` appear as links
-  on the right of the status bar, and an `updated`, `last_modified` or
-  `modified` date is shown in the status line in the reader's locale.
+- Front matter is optional. It is read the way
+  [BonBon](https://github.com/scripting/bonBon) reads it: YAML between a
+  first line of `---` and the next line of `---` or `...`. A block without
+  a closing line is not front matter. A block whose YAML does not load is
+  removed and gives no fields.
+- A `title` names the tab, and is shown as the heading when the document has
+  no `# H1`. `urlPrev` and `urlNext`, BonBon's names, appear as Previous and
+  Next links on the right of the status bar. `previous`, `next` and `home`
+  work too; `urlPrev` and `urlNext` win over `previous` and `next`. An
+  `updated`, `last_modified` or `modified` date is shown in the status line
+  in the reader's locale. A bare date such as `2026-11-01` is that calendar
+  day wherever the reader is.
 - A document lists its feeds in a `feeds` list in its front matter, the
   equivalent of HTML's `<link rel="alternate" type="application/rss+xml">`.
   Each entry has a `url`, relative to the document or absolute, and an
@@ -52,10 +60,13 @@ GitHub-flavored Markdown. Links open inside mdbrowse, and Back, Forward and
     - url: /comments/feed/
       title: Comments
   ```
-- A `{{ page.key }}` placeholder in the body, as Jekyll writes them, is
-  replaced by that front matter value. A nested field is reached with a dotted
-  path, such as `{{ page.source.title }}`. A placeholder whose field is missing
-  is left as written.
+- A `{{ page.key }}` macro in the body, as Jekyll writes them, is replaced by
+  that front matter value, as text. A nested field is reached with a dotted
+  path, such as `{{ page.source.title }}`. A macro is left as written when its
+  field is missing or is a list, a map or a date, and when it is in code.
+  Macros in link addresses are filled too. Two follow BonBon: `pubDate` is
+  shown as a date and time in the reader's locale, such as "October 23, 2026
+  at 11:19 AM", and `title` is a link to `link` when the front matter has one.
 - Raw HTML in a document is sanitized to an allowlist modeled on GitHub's.
 - The start page, at `/`, is [`homepage.md`](homepage.md).
 

@@ -23,6 +23,7 @@ const STATIC = {
   '/viewer-link.js': 'public/viewer-link.js',
   '/vendor/marked.js': 'node_modules/marked/lib/marked.esm.js',
   '/vendor/purify.js': 'node_modules/dompurify/dist/purify.es.mjs',
+  '/vendor/js-yaml.js': 'node_modules/js-yaml/dist/js-yaml.mjs',
   '/vendor/github-markdown.css': 'node_modules/github-markdown-css/github-markdown.css',
 };
 
