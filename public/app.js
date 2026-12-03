@@ -2,7 +2,7 @@ import { marked } from '/vendor/marked.js';
 import DOMPurify from '/vendor/purify.js';
 import { SANITIZE } from '/sanitize.js';
 import { unwrapViewerLink } from '/viewer-link.js';
-import { fillPlaceholders, frontMatterFeeds, isReadableFeedType, splitFrontMatter } from '/front-matter.js';
+import { frontMatterFeeds, isReadableFeedType, macroParts, splitFrontMatter } from '/front-matter.js';
 
 marked.setOptions({ gfm: true });
 
@@ -27,6 +27,8 @@ const docNav = document.getElementById('doc-nav');
 const content = document.getElementById('content');
 const feedsButton = document.getElementById('feeds');
 const feedMenu = document.getElementById('feed-menu');
+const contentsButton = document.getElementById('contents');
+const contentsMenu = document.getElementById('contents-menu');
 
 const HOME_SOURCE = new URL('/homepage.md', location.origin).href;
 
@@ -51,6 +53,17 @@ const DOC_NAV = [
   ['next', 'next', 'Next'],
 ];
 
+// The links between documents a document's front matter names. BonBon's
+// urlPrev and urlNext win over previous and next.
+function docLinks(meta) {
+  const text = (value) => (typeof value === 'string' ? value : undefined);
+  return {
+    previous: text(meta.urlPrev) ?? text(meta.previous),
+    home: text(meta.home),
+    next: text(meta.urlNext) ?? text(meta.next),
+  };
+}
+
 // An absolute http(s) URL for url, or null. Links built from front matter or
 // a feed bypass the sanitizer, so only these are linked.
 function httpTarget(url, baseUrl) {
@@ -72,12 +85,11 @@ function appLink(text, target) {
   return a;
 }
 
-// Links between documents named in front matter (previous, home, next), shown
-// in the status bar.
-function renderDocNav(meta, baseUrl) {
+// Links between documents (previous, home, next), shown in the status bar.
+function renderDocNav(links, baseUrl) {
   docNav.replaceChildren();
   for (const [field, rel, label] of DOC_NAV) {
-    const target = httpTarget(meta[field], baseUrl);
+    const target = httpTarget(links[field], baseUrl);
     if (!target) continue;
     if (docNav.childElementCount) {
       const sep = document.createElement('span');
@@ -113,31 +125,94 @@ function renderFeedMenu(feeds, baseUrl) {
 
 // The first of the fields generators use for a last-modified date, in the
 // reader's locale. A bare YYYY-MM-DD is a calendar date, not UTC midnight,
-// which would show as the day before west of Greenwich.
+// which would show as the day before west of Greenwich. YAML reads it as a
+// Date at UTC midnight, so such a Date is taken as that calendar day.
 function updatedDate(meta) {
   const value = meta.updated ?? meta.last_modified ?? meta.modified;
-  if (!value) return null;
-  const day = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  const date = day ? new Date(day[1], day[2] - 1, day[3]) : new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleDateString(undefined, { dateStyle: 'medium' });
+  let date;
+  if (value instanceof Date) {
+    const midnight = value.getTime() % 86400000 === 0;
+    date = midnight ? new Date(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()) : value;
+  } else if (typeof value === 'string') {
+    const day = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    date = day ? new Date(day[1], day[2] - 1, day[3]) : new Date(value);
+  }
+  return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString(undefined, { dateStyle: 'medium' }) : null;
 }
 
 const markdownHtml = (markdown) => DOMPurify.sanitize(marked.parse(markdown), SANITIZE);
 
+// BonBon shows pubDate as "October 23, 2026 at 11:19 AM", in the reader's
+// time zone and language.
+function macroText(key, value) {
+  const date = key === 'pubDate' ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return String(value);
+  const day = date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+  return `${day} at ${date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
+}
+
+// Replaces `{{ page.key }}` macros in rendered HTML with front matter values,
+// as text, BonBon's way: macros in code are left alone, and the title links
+// to the front matter's `link` when it has one. Macros in link addresses are
+// filled too, after undoing marked's percent-encoding of the braces. The
+// result is sanitized after this, like any document.
+function expandMacros(html, meta, baseUrl) {
+  if (!html.includes('{{') && !html.includes('%7B%7B')) return html;
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (node.nodeValue.includes('{{') && !node.parentElement.closest('code, pre')) nodes.push(node);
+  }
+  for (const node of nodes) {
+    const parts = macroParts(node.nodeValue, meta);
+    if (parts.length === 1 && typeof parts[0] === 'string') continue;
+    node.replaceWith(...parts.map((part) => {
+      if (typeof part === 'string') return part;
+      if (part.key !== 'title' || typeof meta.link !== 'string') return macroText(part.key, part.value);
+      const a = doc.createElement('a');
+      a.setAttribute('href', httpTarget(meta.link, baseUrl) ?? meta.link);
+      a.textContent = String(part.value);
+      return a;
+    }));
+  }
+  for (const a of doc.querySelectorAll('a[href*="%7B%7B"], a[href*="{{"]')) {
+    let href;
+    try {
+      href = decodeURI(a.getAttribute('href'));
+    } catch {
+      continue;
+    }
+    const parts = macroParts(href, meta);
+    if (parts.some((part) => typeof part !== 'string')) {
+      a.setAttribute('href', parts.map((part) => (typeof part === 'string' ? part : String(part.value))).join(''));
+    }
+  }
+  return doc.body.innerHTML;
+}
+
 // Some generators write HTML entities into titles.
 const decodeEntities = (text) => new DOMParser().parseFromString(text, 'text/html').body.textContent;
+
+// A front matter title names the tab, BonBon's rule; without one, the first
+// heading does.
+function pageTitle(meta) {
+  if (typeof meta.title === 'string' && meta.title.trim()) return decodeEntities(meta.title);
+  return content.querySelector('h1')?.textContent;
+}
 
 // Returns the document's front matter.
 function render(markdown, baseUrl) {
   const { meta, body } = splitFrontMatter(markdown);
-  content.innerHTML = markdownHtml(fillPlaceholders(body, meta));
+  content.innerHTML = DOMPurify.sanitize(expandMacros(marked.parse(body), meta, baseUrl), SANITIZE);
 
-  if (meta.title && !content.querySelector('h1')) {
+  if (typeof meta.title === 'string' && !content.querySelector('h1')) {
     const h1 = document.createElement('h1');
     h1.textContent = decodeEntities(meta.title);
     content.prepend(h1);
   }
-  renderDocNav(meta, baseUrl);
+  renderDocNav(docLinks(meta), baseUrl);
   renderFeedMenu(frontMatterFeeds(meta), baseUrl);
   addHeadingIds();
   resolveUrls(content, baseUrl);
@@ -296,13 +371,94 @@ async function load(url, { push = true, handoff = false } = {}) {
   show(result, { push });
 }
 
+// Counts the documents shown, so an answer that arrives after the reader has
+// moved on is dropped.
+let shown = 0;
+
+// The document whose site's contents the Contents button shows.
+let contentsFor = null;
+
+function hideContents() {
+  contentsFor = null;
+  contentsButton.hidden = true;
+  if (contentsMenu.matches(':popover-open')) contentsMenu.hidePopover();
+  contentsMenu.replaceChildren();
+}
+
+// A site with a table of contents, BonBon's /.well-known/toc.opml, gets the
+// Contents button. A document that names neither a previous nor a next page
+// gets them from it too.
+async function addTocLinks(meta, result) {
+  const links = docLinks(meta);
+  const view = shown;
+  const params = new URLSearchParams({ url: result.url });
+  if (result.contentLocation) params.set('file', result.contentLocation);
+  const toc = await fetch(`/api/toc?${params}`).then((r) => r.json()).catch(() => ({}));
+  if (view !== shown) return;
+  if (toc.contents) {
+    contentsFor = result;
+    contentsButton.hidden = false;
+  }
+  if (links.previous || links.next || !(toc.previous || toc.next)) return;
+  renderDocNav({ ...links, previous: toc.previous, next: toc.next }, result.url);
+}
+
+// The outline as a tree. Branches start closed, except those leading to the
+// current document.
+function contentsTree(lines, isCurrent) {
+  const ul = document.createElement('ul');
+  for (const { text, url, subs } of lines) {
+    const target = httpTarget(url);
+    const label = text || target;
+    if (!label && !subs.length) continue;
+    const li = document.createElement('li');
+    const line = target ? appLink(label, target) : document.createTextNode(label ?? '…');
+    const current = target && isCurrent(target);
+    if (current) line.setAttribute('aria-current', 'page');
+    if (subs.length) {
+      const tree = contentsTree(subs, isCurrent);
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.append(line);
+      details.append(summary, tree);
+      details.open = lines.length === 1 || Boolean(current || tree.querySelector('[aria-current]'));
+      li.append(details);
+    } else {
+      li.append(line);
+    }
+    ul.append(li);
+  }
+  return ul;
+}
+
+// The outline can be large, so it is fetched when the menu is first opened.
+async function showContents() {
+  const result = contentsFor;
+  if (!result || contentsMenu.childElementCount) return;
+  contentsMenu.textContent = 'Loading…';
+  const lines = await fetch(`/api/contents?url=${encodeURIComponent(result.url)}`).then((r) => r.json()).catch(() => null);
+  if (contentsFor !== result) return;
+  if (!lines) {
+    contentsMenu.textContent = 'Could not load the contents.';
+    return;
+  }
+  const pages = [result.url, result.contentLocation].filter(Boolean).map((url) => url.split('#')[0]);
+  contentsMenu.replaceChildren(contentsTree(lines, (target) => pages.includes(target.split('#')[0])));
+  contentsMenu.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+}
+
 function show(result, { push }) {
+  shown++;
+  hideContents();
   setLocation(result.url, push);
 
   if (result.ok) {
     let meta = {};
     if (result.feed) renderFeed(result.feed, result.url);
-    else meta = render(result.markdown, result.url);
+    else {
+      meta = render(result.markdown, result.url);
+      addTocLinks(meta, result);
+    }
     const updated = updatedDate(meta);
     status.textContent = [
       result.status >= 400 && `HTTP ${result.status}`,
@@ -311,7 +467,7 @@ function show(result, { push }) {
       result.alternateOf && `Markdown version of ${result.alternateOf}`,
       result.fallbackFrom && `no markdown at ${result.fallbackFrom}, showing llms.txt`,
     ].filter(Boolean).join(' · ');
-    document.title = content.querySelector('h1')?.textContent || result.url;
+    document.title = pageTitle(meta) || result.url;
     showPosition(result.url);
   } else {
     status.textContent = result.status ? `HTTP ${result.status}` : 'Error';
@@ -340,31 +496,39 @@ function followLink(e) {
 
 content.addEventListener('click', followLink);
 docNav.addEventListener('click', followLink);
-feedMenu.addEventListener('click', (e) => {
-  followLink(e);
-  if (e.target.closest('a')) feedMenu.hidePopover();
-});
+for (const [menu, button] of [[feedMenu, feedsButton], [contentsMenu, contentsButton]]) {
+  menu.addEventListener('click', (e) => {
+    followLink(e);
+    if (e.target.closest('a')) menu.hidePopover();
+  });
 
-// The menu sits in the top layer, so it is placed under the button when it opens.
-feedMenu.addEventListener('beforetoggle', (e) => {
-  if (e.newState !== 'open') return;
-  const { bottom, right } = feedsButton.getBoundingClientRect();
-  feedMenu.style.top = `${bottom + 4}px`;
-  feedMenu.style.right = `${document.documentElement.clientWidth - right}px`;
-});
+  // The menu sits in the top layer, so it is placed under the button when it opens.
+  menu.addEventListener('beforetoggle', (e) => {
+    if (e.newState !== 'open') return;
+    const { bottom, right } = button.getBoundingClientRect();
+    menu.style.top = `${bottom + 4}px`;
+    // Moved right as needed for the widest menu, min(24rem, 90vw), to fit.
+    const page = document.documentElement.clientWidth;
+    const widest = Math.min(384, page * 0.9);
+    menu.style.right = `${Math.min(page - right, page - widest - 8)}px`;
+    menu.style.maxHeight = `calc(100dvh - ${bottom + 16}px)`;
+  });
+}
+contentsMenu.addEventListener('toggle', (e) => { if (e.newState === 'open') showContents(); });
 
 document.getElementById('back').addEventListener('click', () => history.back());
 document.getElementById('forward').addEventListener('click', () => history.forward());
 document.getElementById('reload').addEventListener('click', () => (currentUrl ? load(currentUrl, { push: false }) : showHome()));
 
 async function showHome() {
+  shown++;
+  hideContents();
   currentUrl = null;
   address.value = '';
   status.textContent = '';
   const res = await fetch(HOME_SOURCE);
   if (!res.ok) return showError({ error: 'Could not load the homepage.' });
-  render(await res.text(), HOME_SOURCE);
-  document.title = content.querySelector('h1')?.textContent || 'mdbrowse';
+  document.title = pageTitle(render(await res.text(), HOME_SOURCE)) || 'mdbrowse';
   scrollTo(0, 0);
 }
 

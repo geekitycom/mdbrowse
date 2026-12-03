@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+	<head>
+		<title>markdownWeb</title>
+		<dateModified>Tue, 10 Nov 2026 17:20:00 GMT</dateModified>
+		</head>
+	<body>
+		<outline text="readme.md" type="link" url="https://repo1.bonbonweb.org/readme.md" />
+		<outline text="examples" type="link" url="https://repo1.bonbonweb.org/examples/">
+			<outline text="readme.md" type="link" url="https://repo1.bonbonweb.org/examples/readme.md" />
+			<outline text="screenshots (11 pictures)" type="link" url="https://repo1.bonbonweb.org/examples/screenshots/">
+				<outline text="example0.png" type="link" url="https://repo1.bonbonweb.org/examples/screenshots/example0.png" />
+				</outline>
+			<outline text="scriptingInMarkdown" type="link" url="https://repo1.bonbonweb.org/examples/scriptingInMarkdown/">
+				<outline text="archive.zip" type="link" url="https://repo1.bonbonweb.org/examples/scriptingInMarkdown/archive.zip" />
+				</outline>
+			</outline>
+		</body>
+	</opml>
