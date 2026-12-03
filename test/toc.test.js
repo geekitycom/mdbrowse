@@ -18,6 +18,8 @@ function source(files = SITES, options = {}) {
   const toc = tocSource({
     fetchText: async (url) => {
       requests.push(url);
+      // Endless requests would hang the run, so they fail instead.
+      if (requests.length > 1000) throw new Error('too many requests');
       return files[url] ?? null;
     },
     ...options,
@@ -136,6 +138,35 @@ describe('included outlines', () => {
     });
     assert.deepEqual(await links('https://example.com/a/1.md'), { previous: 'https://example.com/a/2.md', next: 'https://example.com/a/2.md' });
     assert.ok(!links.requests.includes('https://example.com/b/.well-known/toc.opml'));
+  });
+
+  test('an outline that includes itself is read once more and no further', async () => {
+    const url = 'https://example.com/.well-known/toc.opml';
+    const { toc, requests } = source({
+      [url]: opml(`<outline text="Page" url="/page.md"/><outline text="Again" type="include" url="${url}"/>`),
+    });
+    assert.deepEqual(await toc.contents('https://example.com/page.md'), [
+      { text: 'Page', url: 'https://example.com/page.md', subs: [] },
+      { text: 'Again', url: undefined, subs: [] },
+    ]);
+    assert.deepEqual(requests, [url, url]);
+  });
+
+  test('outlines that include each other are read once each', async () => {
+    const a = 'https://example.com/.well-known/toc.opml';
+    const b = 'https://example.com/b/.well-known/toc.opml';
+    const { toc, requests } = source({
+      [a]: opml(`<outline text="Page" url="/page.md"/><outline text="B" type="include" url="${b}"/>`),
+      [b]: opml(`<outline text="B page" url="/b/page.md"/><outline text="A" type="include" url="${a}"/>`),
+    });
+    assert.deepEqual(await toc.contents('https://example.com/page.md'), [
+      { text: 'Page', url: 'https://example.com/page.md', subs: [] },
+      { text: 'B', url: undefined, subs: [
+        { text: 'B page', url: 'https://example.com/b/page.md', subs: [] },
+        { text: 'A', url: undefined, subs: [] },
+      ] },
+    ]);
+    assert.deepEqual(requests, [a, b]);
   });
 });
 
