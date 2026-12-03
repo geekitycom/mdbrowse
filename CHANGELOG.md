@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.10.0](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.9.0...mdbrowse-v1.10.0) (2026-12-03)
+
+
+### Features
+
+* link pages through the site's toc.opml like bonbon ([8571f09](https://github.com/geekitycom/mdbrowse/commit/8571f09d47fcf6d823357333dc07ca8d8a204d59))
+* read front matter and macros the way bonbon does ([3309ac5](https://github.com/geekitycom/mdbrowse/commit/3309ac5b647ef6f00248e1e9502a3114e3071156))
+* show a site's table of contents in a contents menu ([105c1b5](https://github.com/geekitycom/mdbrowse/commit/105c1b5b3736cb34d73e3e710d931883e832cf6c))
+
 ## [1.9.0](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.8.0...mdbrowse-v1.9.0) (2026-11-27)
 
 
