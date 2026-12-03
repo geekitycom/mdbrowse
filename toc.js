@@ -6,6 +6,9 @@ import { XMLParser, XMLValidator } from 'fast-xml-parser';
 
 const TTL_MS = 5 * 60 * 1000;
 const MAX_SITES = 100;
+// Outlines come from anyone, so one can't nest or include without end.
+const MAX_DEPTH = 50;
+const MAX_INCLUDES = 20;
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -14,8 +17,8 @@ const parser = new XMLParser({
   isArray: (name) => name === 'outline',
 });
 
-// Outline = { url?: string, type?: string, subs: Outline[] }
-function toOutline(node, fileUrl) {
+// Outline = { text?: string, url?: string, type?: string, subs: Outline[] }
+function toOutline(node, fileUrl, depth = 0) {
   if (!node || typeof node !== 'object') return { subs: [] };
   let url;
   try {
@@ -24,7 +27,9 @@ function toOutline(node, fileUrl) {
     url = undefined;
   }
   const type = typeof node['@type'] === 'string' ? node['@type'] : undefined;
-  return { url, type, subs: (node.outline ?? []).map((sub) => toOutline(sub, fileUrl)) };
+  const text = typeof node['@text'] === 'string' ? node['@text'] : undefined;
+  const subs = depth < MAX_DEPTH ? (node.outline ?? []) : [];
+  return { text, url, type, subs: subs.map((sub) => toOutline(sub, fileUrl, depth + 1)) };
 }
 
 // The outline's body, with each line's url made absolute against the file's
@@ -46,7 +51,7 @@ async function loadToc(origin, fetchText) {
   const tocUrl = `${origin}/.well-known/toc.opml`;
   const root = parseOpml(await fetchText(tocUrl), tocUrl);
   if (!root) return null;
-  await Promise.all(includesIn(root).map(async (node) => {
+  await Promise.all(includesIn(root).slice(0, MAX_INCLUDES).map(async (node) => {
     node.subs = parseOpml(await fetchText(node.url), node.url)?.subs ?? [];
   }));
   return root;
@@ -99,8 +104,19 @@ export function tocNeighbors(subs, pageUrl, fileUrl = pageUrl) {
   return { ...(previous && { previous }), ...(next && { next }) };
 }
 
-// Returns a function that gives a page's { previous, next } from its site's
-// table of contents, or {} when it has none or the page is not in it.
+// The outline as the reader sees it: what each line says and links to. An
+// include line's url is an OPML file, not a page, so it is left out.
+function toContents(subs) {
+  return subs.map((node) => ({
+    text: node.text,
+    url: node.type === 'include' ? undefined : node.url,
+    subs: toContents(node.subs),
+  }));
+}
+
+// Reads sites' tables of contents. `links` gives a page's { previous, next }
+// when it is in its site's outline, and `contents: true` when the site has
+// lines to show. `contents` gives those lines, [] when there are none.
 // fetchText(url) answers a file's text, or null when it can't be had. Each
 // site's outline, or the lack of one, is kept for ttlMs.
 export function tocSource({ fetchText, ttlMs = TTL_MS }) {
@@ -117,16 +133,24 @@ export function tocSource({ fetchText, ttlMs = TTL_MS }) {
     return cache.get(origin).toc;
   }
 
-  return async (pageUrl, fileUrl) => {
-    let page, file;
-    try {
-      page = new URL(pageUrl);
-      file = fileUrl ? new URL(fileUrl, page) : page;
-    } catch {
-      return {};
-    }
-    if (page.protocol !== 'http:' && page.protocol !== 'https:') return {};
+  async function outlineFor(pageUrl) {
+    if (!URL.canParse(pageUrl)) return [];
+    const page = new URL(pageUrl);
+    if (page.protocol !== 'http:' && page.protocol !== 'https:') return [];
     const root = await tocFor(page.origin);
-    return root ? tocNeighbors(siteOutline(root, page.href), page.href, file.href) : {};
+    return root ? siteOutline(root, page.href) : [];
+  }
+
+  return {
+    async links(pageUrl, fileUrl) {
+      const subs = await outlineFor(pageUrl);
+      if (!subs.length) return {};
+      const page = new URL(pageUrl).href;
+      const file = fileUrl && URL.canParse(fileUrl, page) ? new URL(fileUrl, page).href : page;
+      return { ...tocNeighbors(subs, page, file), contents: true };
+    },
+    async contents(pageUrl) {
+      return toContents(await outlineFor(pageUrl));
+    },
   };
 }

@@ -27,6 +27,8 @@ const docNav = document.getElementById('doc-nav');
 const content = document.getElementById('content');
 const feedsButton = document.getElementById('feeds');
 const feedMenu = document.getElementById('feed-menu');
+const contentsButton = document.getElementById('contents');
+const contentsMenu = document.getElementById('contents-menu');
 
 const HOME_SOURCE = new URL('/homepage.md', location.origin).href;
 
@@ -373,21 +375,81 @@ async function load(url, { push = true, handoff = false } = {}) {
 // moved on is dropped.
 let shown = 0;
 
-// A document that names neither a previous nor a next page gets them from
-// its site's table of contents, BonBon's /.well-known/toc.opml.
+// The document whose site's contents the Contents button shows.
+let contentsFor = null;
+
+function hideContents() {
+  contentsFor = null;
+  contentsButton.hidden = true;
+  if (contentsMenu.matches(':popover-open')) contentsMenu.hidePopover();
+  contentsMenu.replaceChildren();
+}
+
+// A site with a table of contents, BonBon's /.well-known/toc.opml, gets the
+// Contents button. A document that names neither a previous nor a next page
+// gets them from it too.
 async function addTocLinks(meta, result) {
   const links = docLinks(meta);
-  if (links.previous || links.next) return;
   const view = shown;
   const params = new URLSearchParams({ url: result.url });
   if (result.contentLocation) params.set('file', result.contentLocation);
   const toc = await fetch(`/api/toc?${params}`).then((r) => r.json()).catch(() => ({}));
-  if (view !== shown || !(toc.previous || toc.next)) return;
+  if (view !== shown) return;
+  if (toc.contents) {
+    contentsFor = result;
+    contentsButton.hidden = false;
+  }
+  if (links.previous || links.next || !(toc.previous || toc.next)) return;
   renderDocNav({ ...links, previous: toc.previous, next: toc.next }, result.url);
+}
+
+// The outline as a tree. Branches start closed, except those leading to the
+// current document.
+function contentsTree(lines, isCurrent) {
+  const ul = document.createElement('ul');
+  for (const { text, url, subs } of lines) {
+    const target = httpTarget(url);
+    const label = text || target;
+    if (!label && !subs.length) continue;
+    const li = document.createElement('li');
+    const line = target ? appLink(label, target) : document.createTextNode(label ?? '…');
+    const current = target && isCurrent(target);
+    if (current) line.setAttribute('aria-current', 'page');
+    if (subs.length) {
+      const tree = contentsTree(subs, isCurrent);
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.append(line);
+      details.append(summary, tree);
+      details.open = lines.length === 1 || Boolean(current || tree.querySelector('[aria-current]'));
+      li.append(details);
+    } else {
+      li.append(line);
+    }
+    ul.append(li);
+  }
+  return ul;
+}
+
+// The outline can be large, so it is fetched when the menu is first opened.
+async function showContents() {
+  const result = contentsFor;
+  if (!result || contentsMenu.childElementCount) return;
+  contentsMenu.textContent = 'Loading…';
+  const lines = await fetch(`/api/contents?url=${encodeURIComponent(result.url)}`).then((r) => r.json()).catch(() => null);
+  if (contentsFor !== result) return;
+  if (!lines) {
+    contentsMenu.textContent = 'Could not load the contents.';
+    return;
+  }
+  const pages = [result.url, result.contentLocation].filter(Boolean).map((url) => url.split('#')[0]);
+  contentsMenu.replaceChildren(contentsTree(lines, (target) => pages.includes(target.split('#')[0])));
+  contentsMenu.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
 }
 
 function show(result, { push }) {
   shown++;
+  hideContents();
   setLocation(result.url, push);
 
   if (result.ok) {
@@ -434,18 +496,25 @@ function followLink(e) {
 
 content.addEventListener('click', followLink);
 docNav.addEventListener('click', followLink);
-feedMenu.addEventListener('click', (e) => {
-  followLink(e);
-  if (e.target.closest('a')) feedMenu.hidePopover();
-});
+for (const [menu, button] of [[feedMenu, feedsButton], [contentsMenu, contentsButton]]) {
+  menu.addEventListener('click', (e) => {
+    followLink(e);
+    if (e.target.closest('a')) menu.hidePopover();
+  });
 
-// The menu sits in the top layer, so it is placed under the button when it opens.
-feedMenu.addEventListener('beforetoggle', (e) => {
-  if (e.newState !== 'open') return;
-  const { bottom, right } = feedsButton.getBoundingClientRect();
-  feedMenu.style.top = `${bottom + 4}px`;
-  feedMenu.style.right = `${document.documentElement.clientWidth - right}px`;
-});
+  // The menu sits in the top layer, so it is placed under the button when it opens.
+  menu.addEventListener('beforetoggle', (e) => {
+    if (e.newState !== 'open') return;
+    const { bottom, right } = button.getBoundingClientRect();
+    menu.style.top = `${bottom + 4}px`;
+    // Moved right as needed for the widest menu, min(24rem, 90vw), to fit.
+    const page = document.documentElement.clientWidth;
+    const widest = Math.min(384, page * 0.9);
+    menu.style.right = `${Math.min(page - right, page - widest - 8)}px`;
+    menu.style.maxHeight = `calc(100dvh - ${bottom + 16}px)`;
+  });
+}
+contentsMenu.addEventListener('toggle', (e) => { if (e.newState === 'open') showContents(); });
 
 document.getElementById('back').addEventListener('click', () => history.back());
 document.getElementById('forward').addEventListener('click', () => history.forward());
@@ -453,6 +522,7 @@ document.getElementById('reload').addEventListener('click', () => (currentUrl ? 
 
 async function showHome() {
   shown++;
+  hideContents();
   currentUrl = null;
   address.value = '';
   status.textContent = '';

@@ -15,14 +15,18 @@ const SITES = {
 // requests it makes.
 function source(files = SITES, options = {}) {
   const requests = [];
-  const links = tocSource({
+  const toc = tocSource({
     fetchText: async (url) => {
       requests.push(url);
       return files[url] ?? null;
     },
     ...options,
   });
-  return Object.assign(links, { requests });
+  const neighbors = async (...args) => {
+    const { contents, ...links } = await toc.links(...args);
+    return links;
+  };
+  return Object.assign(neighbors, { toc, requests });
 }
 
 const opml = (outlines) => `<?xml version="1.0"?><opml version="2.0"><head/><body>${outlines}</body></opml>`;
@@ -154,6 +158,52 @@ describe('caching', () => {
 
   test('a fetch that throws is no outline, not an error', async () => {
     const links = tocSource({ fetchText: async () => { throw new Error('boom'); } });
-    assert.deepEqual(await links(`${REPO1}/readme.md`), {});
+    assert.deepEqual(await links.links(`${REPO1}/readme.md`), {});
+  });
+});
+
+describe('contents', () => {
+  test('a page its site\'s outline does not list still gets the contents', async () => {
+    const { toc } = source();
+    assert.deepEqual(await toc.links(`${REPO1}/elsewhere.md`), { contents: true });
+    const lines = await toc.contents(`${REPO1}/elsewhere.md`);
+    assert.deepEqual(lines[0], { text: 'readme.md', url: `${REPO1}/readme.md`, subs: [] });
+    assert.equal(lines[1].subs[0].url, `${REPO1}/examples/readme.md`);
+  });
+
+  test('a page in an included folder gets that folder\'s lines', async () => {
+    const [year] = await source().toc.contents(`${SCRIPTING}/2026/12/01/a121450.md`);
+    assert.equal(year.text, '2026');
+    assert.equal(year.subs[0].url, `${SCRIPTING}/2026/12/index.md`);
+  });
+
+  test('an include line does not link to its OPML file', async () => {
+    const [line] = await source().toc.contents('https://dave.writersweb.org/');
+    assert.equal(line.text, 'Scripting News');
+    assert.equal(line.url, undefined);
+    assert.equal(line.subs[0].text, '2026');
+  });
+
+  test('a site without an outline has none', async () => {
+    const { toc } = source();
+    assert.deepEqual(await toc.links('https://example.com/a.md'), {});
+    assert.deepEqual(await toc.contents('https://example.com/a.md'), []);
+    assert.deepEqual(await toc.contents('not a url'), []);
+  });
+
+  test('an outline with many includes does not start a request for each', async () => {
+    const includes = Array.from({ length: 500 }, (_, i) => `<outline type="include" url="https://other.example/${i}.opml"/>`).join('');
+    const { toc, requests } = source({ 'https://example.com/.well-known/toc.opml': opml(includes) });
+    await toc.contents('https://example.com/');
+    assert.ok(requests.length <= 21);
+  });
+
+  test('only so many sites are kept, the oldest dropped first', async () => {
+    const { toc, requests } = source({});
+    for (let i = 0; i <= 100; i++) await toc.links(`https://s${i}.example/`);
+    await toc.links('https://s100.example/');
+    assert.equal(requests.length, 101);
+    await toc.links('https://s0.example/');
+    assert.equal(requests.length, 102);
   });
 });

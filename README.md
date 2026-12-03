@@ -79,6 +79,10 @@ GitHub-flavored Markdown. Links open inside mdbrowse, and Back, Forward and
   address. Unlike BonBon, mdbrowse does not check that a neighbor exists or
   is Markdown before linking to it. mdbrowse keeps a site's outline for five
   minutes.
+- When a document's site has a table of contents with lines in it, a Contents
+  button appears next to the RSS button. It opens the outline as a tree, with
+  the current document's line marked when it is listed. Branches start closed,
+  except a lone line and those leading to the current document.
 - Raw HTML in a document is sanitized to an allowlist modeled on GitHub's.
 - The start page, at `/`, is [`homepage.md`](homepage.md).
 

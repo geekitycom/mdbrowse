@@ -142,7 +142,7 @@ async function fetchOutline(target) {
   }
 }
 
-const tocLinks = tocSource({ fetchText: fetchOutline });
+const toc = tocSource({ fetchText: fetchOutline });
 
 // An HTML page can point to its Markdown version with
 // <link rel="alternate" type="text/markdown">, which is shown in its place.
@@ -236,8 +236,13 @@ http
     }
 
     if (pathname === '/api/toc') {
-      const links = await tocLinks(searchParams.get('url') ?? '', searchParams.get('file'));
+      const links = await toc.links(searchParams.get('url') ?? '', searchParams.get('file'));
       return send(res, 200, 'application/json', JSON.stringify(links));
+    }
+
+    if (pathname === '/api/contents') {
+      const contents = await toc.contents(searchParams.get('url') ?? '');
+      return send(res, 200, 'application/json', JSON.stringify(contents));
     }
 
     if (pathname === '/') return serveBrowser(req, res, searchParams.get('url'));
