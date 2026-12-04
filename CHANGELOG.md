@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.0](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.10.0...mdbrowse-v1.11.0) (2026-12-04)
+
+
+### Features
+
+* add favicon, home screen icons and web manifest ([1a9bf3a](https://github.com/geekitycom/mdbrowse/commit/1a9bf3a0ae9f79aaeecbfc0304c49fb80c818682))
+
 ## [1.10.0](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.9.0...mdbrowse-v1.10.0) (2026-12-03)
 
 
