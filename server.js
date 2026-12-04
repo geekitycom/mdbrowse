@@ -22,13 +22,23 @@ const STATIC = {
   '/sanitize.js': 'public/sanitize.js',
   '/front-matter.js': 'public/front-matter.js',
   '/viewer-link.js': 'public/viewer-link.js',
+  '/manifest.webmanifest': 'public/manifest.webmanifest',
+  '/favicon.ico': 'public/icons/favicon.ico',
+  '/favicon.svg': 'public/icons/favicon.svg',
+  '/apple-touch-icon.png': 'public/icons/apple-touch-icon.png',
+  '/icon-192.png': 'public/icons/icon-192.png',
+  '/icon-512.png': 'public/icons/icon-512.png',
+  '/icon-maskable-512.png': 'public/icons/icon-maskable-512.png',
   '/vendor/marked.js': 'node_modules/marked/lib/marked.esm.js',
   '/vendor/purify.js': 'node_modules/dompurify/dist/purify.es.mjs',
   '/vendor/js-yaml.js': 'node_modules/js-yaml/dist/js-yaml.mjs',
   '/vendor/github-markdown.css': 'node_modules/github-markdown-css/github-markdown.css',
 };
 
-const MIME = { '.md': 'text/markdown; charset=utf-8', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' };
+const MIME = { '.md': 'text/markdown; charset=utf-8', '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+
+// iOS also asks for sized and -precomposed variants of the icon by name.
+const APPLE_ICON = /^\/apple-touch-icon(-\d+x\d+)?(-precomposed)?\.png$/;
 
 const HTML_TYPES = new Set(['text/html', 'application/xhtml+xml']);
 
@@ -255,7 +265,7 @@ http
       }
     }
 
-    const file = STATIC[pathname];
+    const file = STATIC[APPLE_ICON.test(pathname) ? '/apple-touch-icon.png' : pathname];
     if (!file) return send(res, 404, 'text/plain', 'Not found');
     try {
       const body = await readFile(join(ROOT, file));
