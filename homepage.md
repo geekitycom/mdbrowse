@@ -16,6 +16,7 @@ Each link goes to the site's homepage. mdbrowse shows its Markdown version when 
 - [Dave Winer](https://dave.writersweb.org/)
 - [Dirk Primbs Unprompted](https://unprompted.dirkprimbs.de/)
 - [Escaped localhost](https://jlopes.eu/)
+- [hans.gerwitz.com](https://hans.gerwitz.com/)
 - [inessential](https://brent.writersweb.org/)
 - [Joost.blog](https://joost.blog/)
 - [Joseph Fieber](https://josephfieber.com/)
