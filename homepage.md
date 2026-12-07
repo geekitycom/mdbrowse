@@ -10,7 +10,6 @@ Each link goes to the site's homepage. mdbrowse shows its Markdown version when 
 
 - [A Smart Bear](https://longform.asmartbear.com/)
 - [Andrew Shell's Weblog](https://andrewshell.org/)
-- [blog.lmorchard.com](https://blog.lmorchard.com/)
 - [Cailin Pitt](https://cailinpitt.com/)
 - [Coywolf](https://coywolf.com/)
 - [Dave Winer](https://dave.writersweb.org/)
@@ -24,6 +23,7 @@ Each link goes to the site's homepage. mdbrowse shows its Markdown version when 
 - [Joshua Morris](https://joshuamorris.info/)
 - [Kevin Drum](https://jabberwocking.com/)
 - [Latent Mirror](https://latentmirror.com/)
+- [Les Orchard's Blog](https://blog.lmorchard.com/)
 - [Lever Time - The Lever](https://www.levernews.com/)
 - [Rambler's Rest](https://gurupanguji.com/)
 - [Remkus de Vries](https://remkusdevries.com/)
