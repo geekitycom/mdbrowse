@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.11.1](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.11.0...mdbrowse-v1.11.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* stop ios safari zooming in on the address bar ([9ad0381](https://github.com/geekitycom/mdbrowse/commit/9ad038143459ecd9d0ce3be0ec75bfdaf9365089))
+
 ## [1.11.0](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.10.0...mdbrowse-v1.11.0) (2026-12-04)
 
 
