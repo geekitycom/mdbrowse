@@ -18,6 +18,7 @@ Each link goes to the site's homepage. mdbrowse shows its Markdown version when 
 - [Escaped localhost](https://jlopes.eu/)
 - [hans.gerwitz.com](https://hans.gerwitz.com/)
 - [inessential](https://brent.writersweb.org/)
+- [John's World Wide Wall Display](https://johnjohnston.info/blog/)
 - [Joost.blog](https://joost.blog/)
 - [Joseph Fieber](https://josephfieber.com/)
 - [Joshua Morris](https://joshuamorris.info/)
