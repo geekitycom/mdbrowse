@@ -25,6 +25,7 @@ Each link goes to the site's homepage. mdbrowse shows its Markdown version when 
 - [Latent Mirror](https://latentmirror.com/)
 - [Les Orchard's Blog](https://blog.lmorchard.com/)
 - [Lever Time - The Lever](https://www.levernews.com/)
+- [Loosely Coupled Thinking](https://evdemon.org/blog/)
 - [Rambler's Rest](https://gurupanguji.com/)
 - [Remkus de Vries](https://remkusdevries.com/)
 - [Rich Tabor](https://richtabor.com/)
