@@ -32,3 +32,4 @@ Each link goes to the site's homepage. mdbrowse shows its Markdown version when 
 - [Robert's Ramblings](https://rsdoiel.github.io/)
 - [The Every Podcast](https://every.to/)
 - [TorrentFreak](https://torrentfreak.com/)
+- [Walt Ludwick](https://ludwa6.github.io/)
