@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.12.0](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.11.1...mdbrowse-v1.12.0) (2026-12-21)
+
+
+### Features
+
+* link home to the site root by default ([bd832b7](https://github.com/geekitycom/mdbrowse/commit/bd832b74aaaf099c11113cfdb25bfc9169073db8))
+* link to a site's about.md profile ([a061085](https://github.com/geekitycom/mdbrowse/commit/a06108588559ab3fef01a67844bc69fbd732177a))
+
 ## [1.11.1](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.11.0...mdbrowse-v1.11.1) (2026-12-07)
 
 
