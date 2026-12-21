@@ -218,7 +218,10 @@ function render(markdown, baseUrl) {
     h1.textContent = decodeEntities(meta.title);
     content.prepend(h1);
   }
-  renderDocNav(docLinks(meta), baseUrl);
+  const links = docLinks(meta);
+  // The start page is mdbrowse's own, and its root is not a document.
+  if (baseUrl !== HOME_SOURCE) links.home ??= '/';
+  renderDocNav(links, baseUrl);
   renderFeedMenu(frontMatterFeeds(meta), baseUrl);
   addHeadingIds();
   resolveUrls(content, baseUrl);

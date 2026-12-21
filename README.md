@@ -39,7 +39,8 @@ GitHub-flavored Markdown. Links open inside mdbrowse, and Back, Forward and
 - A `title` names the tab, and is shown as the heading when the document has
   no `# H1`. `urlPrev` and `urlNext`, BonBon's names, appear as Previous and
   Next links on the right of the status bar. `previous`, `next` and `home`
-  work too; `urlPrev` and `urlNext` win over `previous` and `next`. An
+  work too; `urlPrev` and `urlNext` win over `previous` and `next`. Without a
+  `home`, Home links to `/` on the document's site. An
   `updated`, `last_modified` or `modified` date is shown in the status line
   in the reader's locale. A bare date such as `2026-11-01` is that calendar
   day wherever the reader is.
