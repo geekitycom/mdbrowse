@@ -51,6 +51,7 @@ const DOC_NAV = [
   ['previous', 'prev', 'Previous'],
   ['home', 'home', 'Home'],
   ['next', 'next', 'Next'],
+  ['about', 'author', 'About'],
 ];
 
 // The links between documents a document's front matter names. BonBon's
@@ -85,8 +86,13 @@ function appLink(text, target) {
   return a;
 }
 
-// Links between documents (previous, home, next), shown in the status bar.
+// The links in the status bar, by DOC_NAV field.
+let navLinks = {};
+
+// Links between documents (previous, home, next) and to the site's profile,
+// shown in the status bar.
 function renderDocNav(links, baseUrl) {
+  navLinks = links;
   docNav.replaceChildren();
   for (const [field, rel, label] of DOC_NAV) {
     const target = httpTarget(links[field], baseUrl);
@@ -212,7 +218,10 @@ function render(markdown, baseUrl) {
     h1.textContent = decodeEntities(meta.title);
     content.prepend(h1);
   }
-  renderDocNav(docLinks(meta), baseUrl);
+  const links = docLinks(meta);
+  // The start page is mdbrowse's own, and its root is not a document.
+  if (baseUrl !== HOME_SOURCE) links.home ??= '/';
+  renderDocNav(links, baseUrl);
   renderFeedMenu(frontMatterFeeds(meta), baseUrl);
   addHeadingIds();
   resolveUrls(content, baseUrl);
@@ -224,7 +233,7 @@ function render(markdown, baseUrl) {
 // no title is linked by its date instead.
 function renderFeed(feed, feedUrl) {
   content.replaceChildren();
-  docNav.replaceChildren();
+  renderDocNav({});
   renderFeedMenu([]);
   const h1 = document.createElement('h1');
   h1.append(feed.title ? linkTo(decodeEntities(feed.title), feed.link, feedUrl) : feedUrl);
@@ -316,7 +325,7 @@ function pointLink(a, href, baseUrl) {
 
 function showError(result) {
   content.replaceChildren();
-  docNav.replaceChildren();
+  renderDocNav({});
   renderFeedMenu([]);
   const p = document.createElement('p');
   p.className = 'error';
@@ -400,7 +409,17 @@ async function addTocLinks(meta, result) {
     contentsButton.hidden = false;
   }
   if (links.previous || links.next || !(toc.previous || toc.next)) return;
-  renderDocNav({ ...links, previous: toc.previous, next: toc.next }, result.url);
+  renderDocNav({ ...navLinks, previous: toc.previous, next: toc.next }, result.url);
+}
+
+// A site with a profile, AboutSpec's /.well-known/about.md, gets an About
+// link, except on the profile itself.
+async function addAboutLink(result) {
+  const view = shown;
+  const params = new URLSearchParams({ url: result.url });
+  const { url } = await fetch(`/api/about?${params}`).then((r) => r.json()).catch(() => ({}));
+  if (view !== shown || !url || isSameDoc(url)) return;
+  renderDocNav({ ...navLinks, about: url }, result.url);
 }
 
 // The outline as a tree. Branches start closed, except those leading to the
@@ -459,6 +478,7 @@ function show(result, { push }) {
       meta = render(result.markdown, result.url);
       addTocLinks(meta, result);
     }
+    addAboutLink(result);
     const updated = updatedDate(meta);
     status.textContent = [
       result.status >= 400 && `HTTP ${result.status}`,

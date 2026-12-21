@@ -39,7 +39,8 @@ GitHub-flavored Markdown. Links open inside mdbrowse, and Back, Forward and
 - A `title` names the tab, and is shown as the heading when the document has
   no `# H1`. `urlPrev` and `urlNext`, BonBon's names, appear as Previous and
   Next links on the right of the status bar. `previous`, `next` and `home`
-  work too; `urlPrev` and `urlNext` win over `previous` and `next`. An
+  work too; `urlPrev` and `urlNext` win over `previous` and `next`. Without a
+  `home`, Home links to `/` on the document's site. An
   `updated`, `last_modified` or `modified` date is shown in the status line
   in the reader's locale. A bare date such as `2026-11-01` is that calendar
   day wherever the reader is.
@@ -83,6 +84,11 @@ GitHub-flavored Markdown. Links open inside mdbrowse, and Back, Forward and
   button appears next to the RSS button. It opens the outline as a tree, with
   the current document's line marked when it is listed. Branches start closed,
   except a lone line and those leading to the current document.
+- When a document's or feed's site has a profile at `/.well-known/about.md`,
+  as [AboutSpec](https://aboutspec.org) describes, an About link to it appears
+  on the right of the status bar, after Next when there is one. The file has
+  to be Markdown by the same rules as any document. Each subdomain is its own
+  site. mdbrowse remembers whether a site has a profile for five minutes.
 - Raw HTML in a document is sanitized to an allowlist modeled on GitHub's.
 - The start page, at `/`, is [`homepage.md`](homepage.md).
 

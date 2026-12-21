@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join } from 'node:path';
+import { aboutSource } from './about.js';
 import { markdownAlternate } from './alternate.js';
 import { FEED_TYPES, parseRss } from './feed.js';
 import { githubRawUrl } from './github.js';
@@ -153,6 +154,7 @@ async function fetchOutline(target) {
 }
 
 const toc = tocSource({ fetchText: fetchOutline });
+const about = aboutSource({ fetchDocument: fetchOne });
 
 // An HTML page can point to its Markdown version with
 // <link rel="alternate" type="text/markdown">, which is shown in its place.
@@ -248,6 +250,11 @@ http
     if (pathname === '/api/toc') {
       const links = await toc.links(searchParams.get('url') ?? '', searchParams.get('file'));
       return send(res, 200, 'application/json', JSON.stringify(links));
+    }
+
+    if (pathname === '/api/about') {
+      const url = await about(searchParams.get('url') ?? '');
+      return send(res, 200, 'application/json', JSON.stringify({ url }));
     }
 
     if (pathname === '/api/contents') {
