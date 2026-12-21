@@ -1,11 +1,10 @@
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
+import { siteCache } from './site-cache.js';
 
 // A site's table of contents is an OPML outline at /.well-known/toc.opml,
 // BonBon's convention. A page that names no previous or next page in its
 // front matter gets them from the outline: the lines before and after it.
 
-const TTL_MS = 5 * 60 * 1000;
-const MAX_SITES = 100;
 // Outlines come from anyone, so one can't nest or include without end.
 const MAX_DEPTH = 50;
 const MAX_INCLUDES = 20;
@@ -119,19 +118,8 @@ function toContents(subs) {
 // lines to show. `contents` gives those lines, [] when there are none.
 // fetchText(url) answers a file's text, or null when it can't be had. Each
 // site's outline, or the lack of one, is kept for ttlMs.
-export function tocSource({ fetchText, ttlMs = TTL_MS }) {
-  const cache = new Map();
-
-  function tocFor(origin) {
-    const now = Date.now();
-    for (const [key, entry] of cache) if (now - entry.fetchedAt >= ttlMs) cache.delete(key);
-    if (!cache.has(origin)) {
-      // Oldest first, so a flood of sites can't hold more than MAX_SITES outlines.
-      if (cache.size >= MAX_SITES) cache.delete(cache.keys().next().value);
-      cache.set(origin, { toc: loadToc(origin, fetchText).catch(() => null), fetchedAt: now });
-    }
-    return cache.get(origin).toc;
-  }
+export function tocSource({ fetchText, ttlMs }) {
+  const tocFor = siteCache((origin) => loadToc(origin, fetchText), { ttlMs });
 
   async function outlineFor(pageUrl) {
     if (!URL.canParse(pageUrl)) return [];
