@@ -28,7 +28,8 @@ GitHub-flavored Markdown. Links open inside mdbrowse, and Back, Forward and
   `<link rel="alternate" type="text/markdown" href="...">` in its head shows
   that version instead.
 - When a site's root page has no Markdown, mdbrowse tries the site's
-  [`/llms.txt`](https://llmstxt.org) and goes there if it is Markdown.
+  `/index.md`, then its [`/llms.txt`](https://llmstxt.org), and goes to the
+  first that is Markdown.
 - An error response with a Markdown body is shown, with its status code in the
   status line.
 - Front matter is optional. It is read the way
