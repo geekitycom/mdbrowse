@@ -84,3 +84,19 @@ test('a page other than the root does not fall back', async () => {
   assert.equal(result.ok, false);
   assert.equal(result.url, `${url}/post`);
 });
+
+// fetch would tidy the path, so the request is made with http.
+function statusOf(path) {
+  return new Promise((resolve, reject) => {
+    const { hostname, port } = new URL(appUrl);
+    http.get({ hostname, port, path, agent: false }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    }).on('error', reject);
+  });
+}
+
+test('a path that is not a valid URL is refused and the server stays up', async () => {
+  assert.equal(await statusOf('//%3fpp%3denv&v=jwdjrA'), 400);
+  assert.equal(await statusOf('/healthz'), 200);
+});

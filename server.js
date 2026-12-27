@@ -241,49 +241,62 @@ function send(res, status, type, body) {
   res.end(body);
 }
 
+async function handle(req, res) {
+  // A path such as //%3f reads as a host, and not a valid one.
+  if (!URL.canParse(req.url, 'http://localhost')) return send(res, 400, 'text/plain', 'Bad request');
+  const { pathname, searchParams } = new URL(req.url, 'http://localhost');
+
+  if (pathname === '/healthz') return send(res, 200, 'text/plain', 'ok');
+
+  if (pathname === '/api/fetch') {
+    const result = await fetchMarkdown(searchParams.get('url') ?? '');
+    return send(res, 200, 'application/json', JSON.stringify(result));
+  }
+
+  if (pathname === '/api/toc') {
+    const links = await toc.links(searchParams.get('url') ?? '', searchParams.get('file'));
+    return send(res, 200, 'application/json', JSON.stringify(links));
+  }
+
+  if (pathname === '/api/about') {
+    const url = await about(searchParams.get('url') ?? '');
+    return send(res, 200, 'application/json', JSON.stringify({ url }));
+  }
+
+  if (pathname === '/api/contents') {
+    const contents = await toc.contents(searchParams.get('url') ?? '');
+    return send(res, 200, 'application/json', JSON.stringify(contents));
+  }
+
+  if (pathname === '/') return serveBrowser(req, res, searchParams.get('url'));
+
+  if (pathname === '/homepage.md') {
+    try {
+      return send(res, 200, MIME['.md'], await homepage());
+    } catch {
+      return send(res, 500, 'text/plain', 'Could not read file');
+    }
+  }
+
+  const file = STATIC[APPLE_ICON.test(pathname) ? '/apple-touch-icon.png' : pathname];
+  if (!file) return send(res, 404, 'text/plain', 'Not found');
+  try {
+    const body = await readFile(join(ROOT, file));
+    send(res, 200, MIME[extname(file)] ?? 'application/octet-stream', body);
+  } catch {
+    send(res, 500, 'text/plain', 'Could not read file');
+  }
+}
+
 http
   .createServer(async (req, res) => {
-    const { pathname, searchParams } = new URL(req.url, 'http://localhost');
-
-    if (pathname === '/healthz') return send(res, 200, 'text/plain', 'ok');
-
-    if (pathname === '/api/fetch') {
-      const result = await fetchMarkdown(searchParams.get('url') ?? '');
-      return send(res, 200, 'application/json', JSON.stringify(result));
-    }
-
-    if (pathname === '/api/toc') {
-      const links = await toc.links(searchParams.get('url') ?? '', searchParams.get('file'));
-      return send(res, 200, 'application/json', JSON.stringify(links));
-    }
-
-    if (pathname === '/api/about') {
-      const url = await about(searchParams.get('url') ?? '');
-      return send(res, 200, 'application/json', JSON.stringify({ url }));
-    }
-
-    if (pathname === '/api/contents') {
-      const contents = await toc.contents(searchParams.get('url') ?? '');
-      return send(res, 200, 'application/json', JSON.stringify(contents));
-    }
-
-    if (pathname === '/') return serveBrowser(req, res, searchParams.get('url'));
-
-    if (pathname === '/homepage.md') {
-      try {
-        return send(res, 200, MIME['.md'], await homepage());
-      } catch {
-        return send(res, 500, 'text/plain', 'Could not read file');
-      }
-    }
-
-    const file = STATIC[APPLE_ICON.test(pathname) ? '/apple-touch-icon.png' : pathname];
-    if (!file) return send(res, 404, 'text/plain', 'Not found');
+    // An error left uncaught here would stop the server for everyone.
     try {
-      const body = await readFile(join(ROOT, file));
-      send(res, 200, MIME[extname(file)] ?? 'application/octet-stream', body);
-    } catch {
-      send(res, 500, 'text/plain', 'Could not read file');
+      await handle(req, res);
+    } catch (err) {
+      console.error(`Could not answer ${req.method} ${req.url}:`, err);
+      if (res.headersSent) res.destroy();
+      else send(res, 500, 'text/plain', 'Something went wrong');
     }
   })
   .listen(PORT, () => console.log(`mdbrowse on http://localhost:${PORT}`));
