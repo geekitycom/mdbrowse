@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.1](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.13.0...mdbrowse-v1.13.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* keep the server up when a request can't be parsed ([ad90b15](https://github.com/geekitycom/mdbrowse/commit/ad90b1569a15ec3c6a836b79325ba0f017e58d3b))
+
 ## [1.13.0](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.12.0...mdbrowse-v1.13.0) (2026-12-27)
 
 
