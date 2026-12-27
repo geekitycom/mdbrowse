@@ -181,14 +181,19 @@ function isSiteRoot(target) {
   }
 }
 
-// A site whose homepage has no markdown may still describe itself in
-// /llms.txt (https://llmstxt.org), so a root that answered with something
-// else falls back to that.
+// Where a site whose homepage has no markdown may still have some, in the order
+// tried: the homepage's own Markdown version, as static sites publish it, then
+// an overview of the site (https://llmstxt.org).
+const ROOT_FALLBACKS = ['/index.md', '/llms.txt'];
+
 async function fetchSite(target) {
   const result = await fetchPage(target);
   if (result.ok || !result.status || !isSiteRoot(target)) return result;
-  const llms = await fetchOne(new URL('/llms.txt', result.url).href);
-  return llms.ok && llms.status < 300 ? { ...llms, fallbackFrom: result.url } : result;
+  for (const path of ROOT_FALLBACKS) {
+    const fallback = await fetchOne(new URL(path, result.url).href);
+    if (fallback.ok && fallback.status < 300) return { ...fallback, fallbackFrom: result.url };
+  }
+  return result;
 }
 
 function candidatesFor(input) {

@@ -6,7 +6,7 @@ Parts of it are already here, built for AI. Sites that want LLM crawlers to read
 
 This list is a look at how much of that web already exists. It started with the sites in Dave's blogroll and has grown with blogs found in other directories. Each one's Markdown links on to more Markdown, so you can keep reading without leaving mdbrowse.
 
-Each link goes to the site's homepage. mdbrowse shows its Markdown version when the site serves one or points to one with `<link rel="alternate" type="text/markdown">`, and its `/llms.txt` otherwise.
+Each link goes to the site's homepage. mdbrowse shows its Markdown version when the site serves one or points to one with `<link rel="alternate" type="text/markdown">`, and its `/index.md` or `/llms.txt` otherwise.
 
 - [A Smart Bear](https://longform.asmartbear.com/)
 - [Andrew Shell's Weblog](https://andrewshell.org/)

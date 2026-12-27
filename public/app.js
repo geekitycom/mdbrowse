@@ -485,7 +485,7 @@ function show(result, { push }) {
       result.contentType,
       updated && `Updated ${updated}`,
       result.alternateOf && `Markdown version of ${result.alternateOf}`,
-      result.fallbackFrom && `no markdown at ${result.fallbackFrom}, showing llms.txt`,
+      result.fallbackFrom && `no markdown at ${result.fallbackFrom}, showing ${new URL(result.url).pathname}`,
     ].filter(Boolean).join(' · ');
     document.title = pageTitle(meta) || result.url;
     showPosition(result.url);

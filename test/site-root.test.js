@@ -1,0 +1,86 @@
+import { after, before, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import http from 'node:http';
+import { join } from 'node:path';
+
+const HTML = ['text/html', '<!doctype html><title>Home</title>'];
+const INDEX = ['text/markdown', '# Index'];
+const LLMS = ['text/plain', '# Overview'];
+
+let app, appUrl;
+const sites = [];
+
+async function listen(server) {
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return `http://127.0.0.1:${server.address().port}`;
+}
+
+// Serves the given files, { path: [type, body] }, and 404s the rest.
+async function site(files) {
+  const server = http.createServer((req, res) => {
+    const [type, body] = files[req.url] ?? [];
+    res.writeHead(body ? 200 : 404, { 'Content-Type': type ?? 'text/html' });
+    res.end(body ?? '<!doctype html>Not found');
+  });
+  sites.push(server);
+  return listen(server);
+}
+
+async function browse(url) {
+  const res = await fetch(`${appUrl}/api/fetch?url=${encodeURIComponent(url)}`);
+  return res.json();
+}
+
+before(async () => {
+  const probe = http.createServer();
+  appUrl = await listen(probe);
+  probe.close();
+  await once(probe, 'close');
+  app = spawn(process.execPath, [join(import.meta.dirname, '../server.js')], {
+    env: { ...process.env, PORT: new URL(appUrl).port, MDBROWSE_ALLOW_PRIVATE: 'true' },
+    stdio: 'ignore',
+  });
+  for (let tries = 0; tries < 100; tries++) {
+    if (await fetch(`${appUrl}/healthz`).then((r) => r.ok, () => false)) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error('mdbrowse did not start');
+});
+
+after(() => {
+  app?.kill();
+  for (const server of sites) server.close();
+});
+
+test('a root without markdown shows /index.md ahead of /llms.txt', async () => {
+  const url = await site({ '/': HTML, '/index.md': INDEX, '/llms.txt': LLMS });
+  const result = await browse(url);
+  assert.equal(result.url, `${url}/index.md`);
+  assert.equal(result.markdown, '# Index');
+  assert.equal(result.fallbackFrom, `${url}/`);
+});
+
+test('a root without markdown or /index.md shows /llms.txt', async () => {
+  const url = await site({ '/': HTML, '/llms.txt': LLMS });
+  assert.equal((await browse(url)).url, `${url}/llms.txt`);
+});
+
+test('an /index.md that answers with HTML is passed over', async () => {
+  const url = await site({ '/': HTML, '/index.md': HTML, '/llms.txt': LLMS });
+  assert.equal((await browse(url)).url, `${url}/llms.txt`);
+});
+
+test('a root with markdown is shown as it is', async () => {
+  const url = await site({ '/': ['text/markdown', '# Home'], '/index.md': INDEX });
+  assert.equal((await browse(url)).markdown, '# Home');
+});
+
+test('a page other than the root does not fall back', async () => {
+  const url = await site({ '/post': HTML, '/index.md': INDEX, '/llms.txt': LLMS });
+  const result = await browse(`${url}/post`);
+  assert.equal(result.ok, false);
+  assert.equal(result.url, `${url}/post`);
+});
