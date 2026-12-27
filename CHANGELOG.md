@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.12.0...mdbrowse-v1.13.0) (2026-12-27)
+
+
+### Features
+
+* try a site's index.md before llms.txt ([3e68c4e](https://github.com/geekitycom/mdbrowse/commit/3e68c4e97ed30ae078c8fde4aec03e2167060bee))
+
 ## [1.12.0](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.11.1...mdbrowse-v1.12.0) (2026-12-21)
 
 
