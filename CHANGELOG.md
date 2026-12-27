@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.2](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.13.1...mdbrowse-v1.13.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* wait before retrying a failed start page fetch ([c6d1391](https://github.com/geekitycom/mdbrowse/commit/c6d139136a873c01da7abe9e71aa3f6939cf2e1b))
+
 ## [1.13.1](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.13.0...mdbrowse-v1.13.1) (2026-12-27)
 
 
