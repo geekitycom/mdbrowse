@@ -131,9 +131,12 @@ pnpm test
 | `MDBROWSE_HOMEPAGE_URL` | unset | A URL to fetch the start page from instead of the bundled `homepage.md`. |
 
 When `MDBROWSE_HOMEPAGE_URL` is set, the server fetches the start page from it
-and keeps each copy for five minutes. If a fetch fails, it serves the last copy
-that loaded, or the bundled `homepage.md` if none has. To see the live start
-page while developing, start the server with:
+and keeps each copy for five minutes. It then asks again with the copy's `ETag`,
+if it came with one, so an unchanged page is not downloaded again. If a fetch
+fails, it serves the last copy that loaded, or the bundled `homepage.md` if none
+has. It tries again after five minutes, or after the time a `Retry-After` header
+asks for if that is longer, up to an hour. To see the live start page while
+developing, start the server with:
 
 ```sh
 MDBROWSE_HOMEPAGE_URL=https://raw.githubusercontent.com/geekitycom/mdbrowse/refs/heads/main/homepage.md pnpm start
