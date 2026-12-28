@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.13.3](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.13.2...mdbrowse-v1.13.3) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** patch dompurify, es-toolkit and fast-uri advisories ([ce10bbd](https://github.com/geekitycom/mdbrowse/commit/ce10bbd80b88ec752b4cd12f95f0da5543387053))
+* **deps:** patch dompurify, es-toolkit and fast-uri advisories ([0ef46fa](https://github.com/geekitycom/mdbrowse/commit/0ef46fa65adf1dcc1dfb000edbfdbcb1cc6bc4e3))
+
 ## [1.13.2](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.13.1...mdbrowse-v1.13.2) (2026-12-27)
 
 
