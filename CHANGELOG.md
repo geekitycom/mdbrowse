@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.13.4](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.13.3...mdbrowse-v1.13.4) (2026-12-28)
+
+
+### Bug Fixes
+
+* show documents containing dollar signs as written ([f109c40](https://github.com/geekitycom/mdbrowse/commit/f109c40433adcd631529ffb847f26b8b27e3fbbc))
+* show documents containing dollar signs as written ([da47843](https://github.com/geekitycom/mdbrowse/commit/da47843bfec1a89303f9e020a5990b10a2439e8e))
+
 ## [1.13.3](https://github.com/geekitycom/mdbrowse/compare/mdbrowse-v1.13.2...mdbrowse-v1.13.3) (2026-12-28)
 
 
