@@ -2,6 +2,7 @@ import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { readFile } from 'node:fs/promises';
 import http from 'node:http';
 import { join } from 'node:path';
 
@@ -99,4 +100,28 @@ function statusOf(path) {
 test('a path that is not a valid URL is refused and the server stays up', async () => {
   assert.equal(await statusOf('//%3fpp%3denv&v=jwdjrA'), 400);
   assert.equal(await statusOf('/healthz'), 200);
+});
+
+// The page opened at /?url=, split around the document embedded in it.
+async function openPage(url) {
+  const html = await fetch(`${appUrl}/?url=${encodeURIComponent(url)}`).then((r) => r.text());
+  const [before, after] = (await readFile(join(import.meta.dirname, '../public/index.html'), 'utf8')).split('<!--initial-result-->');
+  const open = `${before}<script id="initial-result" type="application/json">`;
+  const close = `</script>${after}`;
+  assert.ok(html.startsWith(open) && html.endsWith(close), 'the page around the document is unchanged');
+  return html.slice(open.length, -close.length);
+}
+
+for (const text of ["cost $' end", 'cost $` end', 'cost $& end', 'cost $$ end', '</script><p>', '<!-- <script>', 'a\u2028b\u2029c']) {
+  test(`a page opened with ${JSON.stringify(text)} in its document embeds the text as it is`, async () => {
+    const url = await site({ '/a.md': ['text/markdown; charset=utf-8', text] });
+    const embedded = await openPage(`${url}/a.md`);
+    assert.equal(JSON.parse(embedded).markdown, text);
+    assert.ok(!embedded.includes('<'), 'nothing in the document can end the script element');
+  });
+}
+
+test('an address with a $ in its fragment is embedded as it is', async () => {
+  const url = await site({ '/a.md': ['text/markdown', '# A'] });
+  assert.equal(JSON.parse(await openPage(`${url}/a.md#$'`)).url, `${url}/a.md#$'`);
 });
