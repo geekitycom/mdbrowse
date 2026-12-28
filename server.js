@@ -233,7 +233,8 @@ async function serveBrowser(req, res, target) {
   const initial = result
     ? `<script id="initial-result" type="application/json">${JSON.stringify(result).replace(/</g, '\\u003c')}</script>`
     : '';
-  send(res, 200, 'text/html; charset=utf-8', page.replace('<!--initial-result-->', initial));
+  // A function, because a $ in a replacement string can have a special meaning.
+  send(res, 200, 'text/html; charset=utf-8', page.replace('<!--initial-result-->', () => initial));
 }
 
 function send(res, status, type, body) {
